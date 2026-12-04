@@ -119,6 +119,10 @@ This work is distributed for educational purposes and without any profit motive.
 
 ------------------
 
+## 🏆 Credits
+
+ - [GitHub](https://brand.github.com/foundations/logo) — Invertocat logo used for the button linking to the project repository.
+
 ## ⚠️ Disclaimer
 
 This software and its associated repository are provided strictly on an "as is" basis, without warranties of any kind, whether express or implied. This includes, but is not limited to, any implied warranties of merchantability, reliability, or fitness for a particular purpose.
