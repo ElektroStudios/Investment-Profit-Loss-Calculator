@@ -8,8 +8,6 @@
  - Added take-profit / stop-loss analysis, risk/reward, break-even win rate and capital sizing from a loss budget.
  - Added a configurable scenario table, double-click transfer to the target calculator, CSV export and clipboard summaries.
  - Added a weighted average entry price calculator with transfer to the target calculator.
-#### ⚙️ Internal:
- - Added a separate, validated linear position calculation model and MSTest coverage for numerical and domain boundaries. No broker integrations or additional dependencies.
 
 ## v2.0 🔄
 #### 🎨 New Design:
