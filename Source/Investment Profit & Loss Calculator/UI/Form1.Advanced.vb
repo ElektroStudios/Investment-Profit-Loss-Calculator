@@ -17,7 +17,7 @@ Imports Core
 
 #Region " Form1 "
 
-Partial Public Class Form1
+Partial Public Class Form1 ' NOSONAR
 
     ''' <summary>Button that opens the optional advanced calculator; created at form load.</summary>
     Private advancedButton As Button

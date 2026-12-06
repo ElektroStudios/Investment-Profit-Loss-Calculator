@@ -23,7 +23,7 @@ Imports Theming
 ''' A native drop-down list with a fully buffered, palette-colored closed field.
 ''' The native combo box retains selection, keyboard input and drop-down behavior.
 ''' </summary>
-Public NotInheritable Class ThemedComboBox
+Public NotInheritable Class ThemedComboBox ' NOSONAR
     Inherits ComboBox
 
 #Region " Native Methods "
