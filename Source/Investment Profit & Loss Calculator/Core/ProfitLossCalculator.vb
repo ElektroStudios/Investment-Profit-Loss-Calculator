@@ -74,9 +74,13 @@ Namespace Core
         ''' Thrown when <paramref name="text"/> or <paramref name="format"/> is <see langword="Nothing"/>.
         ''' </exception>
         Public Shared Function TryParsePrice(text As String, format As DisplayFormat, ByRef value As Double) As Boolean
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(format)
+#Else
             If format Is Nothing Then
                 Throw New ArgumentNullException(NameOf(format))
             End If
+#End If
             Return NumberTextParser.TryParseDouble(text, format.DecimalSeparatorChar, value)
         End Function
 
@@ -115,9 +119,13 @@ Namespace Core
         ''' </exception>
         Public Shared Function FormatPrice(price As Double, format As DisplayFormat) As String
 
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(format)
+#Else
             If format Is Nothing Then
                 Throw New ArgumentNullException(NameOf(format))
             End If
+#End If
             If Double.IsNaN(price) OrElse Double.IsInfinity(price) Then
                 Throw New ArgumentOutOfRangeException(NameOf(price), price, "Price must be a finite value.")
             End If
@@ -192,9 +200,13 @@ Namespace Core
         Public Shared Function CalculateProfitLoss(invested As Double, currentPrice As Double, targetPrice As Double, leverage As Double) As Double
 
             ProfitLossCalculator.ValidateArguments(invested, currentPrice, targetPrice, leverage)
+#If NETCOREAPP Then
+            ArgumentOutOfRangeException.ThrowIfZero(currentPrice)
+#Else
             If currentPrice = 0 Then
                 Throw New ArgumentOutOfRangeException(NameOf(currentPrice), currentPrice, "Current price cannot be zero.")
             End If
+#End If
 
             Dim position As Double = invested * leverage
             Return ((targetPrice / currentPrice) * position) - position

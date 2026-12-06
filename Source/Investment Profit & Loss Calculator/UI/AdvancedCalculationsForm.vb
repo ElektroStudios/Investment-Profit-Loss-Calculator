@@ -16,56 +16,122 @@ Imports System.Runtime.InteropServices
 Imports System.Windows.Forms
 
 Imports Core
+
 Imports Theming
 
 #End Region
 
 #Region " AdvancedCalculationsForm "
 
-''' <summary>Provides optional offline position, risk, scenario and acquisition calculations.</summary>
-Partial Friend NotInheritable Class AdvancedCalculationsForm
+''' <summary>
+''' Provides offline tools for position estimation, risk and reward analysis, scenario analysis and weighted average acquisition prices.
+''' </summary>
+Public NotInheritable Class AdvancedCalculationsForm ' NOSONAR
 
-    ''' <summary>Number and currency presentation inherited from the main calculator.</summary>
+    ''' <summary>
+    ''' The currency and number display format inherited from the main calculator.
+    ''' </summary>
     Private ReadOnly displayFormat As DisplayFormat = DisplayFormat.Default
-    ''' <summary>Current shared theme palette.</summary>
+
+    ''' <summary>
+    ''' The theme palette currently applied to the form.
+    ''' </summary>
     Private palette As ThemePalette = ThemePalette.Dark
-    ''' <summary>Tool pages in navigation order.</summary>
+
+    ''' <summary>
+    ''' The tool page controls, in navigation order.
+    ''' </summary>
     Private ReadOnly pages As New List(Of Control)()
-    ''' <summary>Navigation buttons in page order.</summary>
+
+    ''' <summary>
+    ''' The navigation buttons, in the same order as the tool pages.
+    ''' </summary>
     Private ReadOnly pageButtons As New List(Of Button)()
-    ''' <summary>Committed purchases.</summary>
+
+    ''' <summary>
+    ''' The committed asset purchases used to calculate the weighted average entry price.
+    ''' </summary>
     Private ReadOnly purchases As New List(Of AssetPurchase)()
-    ''' <summary>Latest valid position estimates used for export and scenario navigation.</summary>
+
+    ''' <summary>
+    ''' The latest valid scenario estimates used for export and navigation to the target calculator.
+    ''' </summary>
     Private ReadOnly scenarios As New List(Of PositionEstimate)()
-    ''' <summary>Current valid weighted average, if available.</summary>
+
+    ''' <summary>
+    ''' The latest valid weighted average entry estimate, or <see langword="Nothing"/> when no estimate is available.
+    ''' </summary>
     Private average As AverageEntryEstimate
-    ''' <summary>Index of the active page.</summary>
+
+    ''' <summary>
+    ''' The zero-based index of the currently displayed tool page.
+    ''' </summary>
     Private activePage As Integer
-    ''' <summary>Suppresses intermediate refreshes during construction and coordinated updates.</summary>
+
+    ''' <summary>
+    ''' Indicates whether intermediate result refreshes are suppressed during initialization or coordinated input updates.
+    ''' </summary>
     Private updating As Boolean = True
-    ''' <summary>Whether the active result can be copied.</summary>
+
+    ''' <summary>
+    ''' Indicates whether the active tool has a valid result available to copy to the clipboard.
+    ''' </summary>
     Private canCopy As Boolean
 
-    ''' <summary>Indicates that the runtime controls and page collections are initialized.</summary>
+    ''' <summary>
+    ''' Indicates whether runtime controls, navigation collections and event handlers have been initialized.
+    ''' </summary>
     Private runtimeInitialized As Boolean
 
-    ''' <summary>Initializes a new instance of the <see cref="AdvancedCalculationsForm"/> class.</summary>
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="AdvancedCalculationsForm"/> class.
+    ''' </summary>
+    '''
+    ''' <remarks>
+    ''' This parameterless constructor initializes the designer-defined controls without configuring the runtime calculation workflow.
+    ''' </remarks>
     Public Sub New()
         Me.InitializeComponent()
     End Sub
 
-    ''' <summary>Initializes a new instance of the <see cref="AdvancedCalculationsForm"/> class.</summary>
-    ''' <param name="format">The main calculator's presentation format.</param>
-    ''' <param name="initialPalette">The main calculator's palette.</param>
-    ''' <param name="initialCapital">Initial capital text, or empty.</param>
-    ''' <param name="initialLeverage">Initial leverage text, or empty.</param>
-    ''' <param name="initialEntry">Initial entry text, or empty.</param>
-    ''' <param name="initialTarget">Initial target price text, or empty.</param>
-    ''' <exception cref="ArgumentNullException">The format or palette is null.</exception>
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="AdvancedCalculationsForm"/> class.
+    ''' </summary>
+    '''
+    ''' <param name="format">
+    ''' The currency and number display format of the main calculator.
+    ''' </param>
+    '''
+    ''' <param name="initialPalette">
+    ''' The theme palette of the main calculator.
+    ''' </param>
+    '''
+    ''' <param name="initialCapital">
+    ''' The initial invested capital as text, or an empty string.
+    ''' </param>
+    '''
+    ''' <param name="initialLeverage">
+    ''' The initial leverage multiplier as text, or an empty string.
+    ''' </param>
+    '''
+    ''' <param name="initialEntry">
+    ''' The initial asset entry price as text, or an empty string.
+    ''' </param>
+    '''
+    ''' <param name="initialTarget">
+    ''' The initial target price as text, or an empty string.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="initialPalette"/> is <see langword="Nothing"/>.</exception>
     Public Sub New(format As DisplayFormat, initialPalette As ThemePalette, initialCapital As String,
                    initialLeverage As String, initialEntry As String, initialTarget As String)
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(format)
+        ArgumentNullException.ThrowIfNull(initialPalette)
+#Else
         If format Is Nothing Then Throw New ArgumentNullException(NameOf(format))
         If initialPalette Is Nothing Then Throw New ArgumentNullException(NameOf(initialPalette))
+#End If
         Me.displayFormat = format
         Me.palette = initialPalette
         Me.SuspendLayout()
@@ -97,12 +163,28 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         If Me.IsHandleCreated AndAlso Me.palette.IsDark Then WindowsTheme.SetImmersiveDarkMode(Me.Handle, True)
     End Sub
 
-    ''' <summary>Handles navigation without disturbing the current input values.</summary>
+    ''' <summary>
+    ''' Displays the tool page associated with the navigation button that was clicked, preserving the existing input values.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The navigation button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub NavigateToPage(sender As Object, e As EventArgs)
         Me.ShowPage(Me.pageButtons.IndexOf(DirectCast(sender, Button)))
     End Sub
 
-    ''' <summary>Displays exactly one tool and updates the shared position input visibility.</summary>
+    ''' <summary>
+    ''' Displays the specified tool page, updates the visibility of the shared position inputs, applies the theme and refreshes the active result.
+    ''' </summary>
+    '''
+    ''' <param name="index">
+    ''' The zero-based index of the tool page to display.
+    ''' </param>
     Private Sub ShowPage(index As Integer)
         Me.activePage = index
         For i As Integer = 0 To Me.pages.Count - 1
@@ -113,7 +195,9 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.RefreshActivePage()
     End Sub
 
-    ''' <summary>Connects all live input and explicit command events.</summary>
+    ''' <summary>
+    ''' Registers the event handlers for navigation, live input changes, purchase management, scenario selection, export, clipboard copying and grid formatting.
+    ''' </summary>
     Private Sub AttachEvents()
         For Each button As Button In Me.pageButtons
             AddHandler button.Click, AddressOf Me.NavigateToPage
@@ -137,19 +221,44 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         AddHandler Me.copyButton.Click, AddressOf Me.CopySummary
     End Sub
 
-    ''' <summary>Refreshes the active result after an input change.</summary>
+    ''' <summary>
+    ''' Refreshes the active calculation after a position or tool input changes.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The input control that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub InputChanged(sender As Object, e As EventArgs)
         Me.RefreshActivePage()
     End Sub
 
-    ''' <summary>Clears the previous value when its unit changes to avoid reinterpreting a price as a percentage or amount.</summary>
+    ''' <summary>
+    ''' Refreshes the active calculation using the selected target mode without clearing or converting the existing target value.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The target mode selector that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub TargetModeChanged(sender As Object, e As EventArgs)
         If Me.updating Then Return
-        Me.targetBox.Clear()
         Me.RefreshActivePage()
     End Sub
 
-    ''' <summary>Refreshes the active tool, invalidating stale results before processing input.</summary>
+    ''' <summary>
+    ''' Invalidates the previous result, refreshes the active tool and updates the availability of the copy command.
+    ''' </summary>
+    '''
+    ''' <remarks>
+    ''' Argument and arithmetic errors are displayed in the active tool. No refresh is performed while coordinated updates are in progress.
+    ''' </remarks>
     Private Sub RefreshActivePage()
         If Me.updating Then Return
         Me.canCopy = False
@@ -173,13 +282,34 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         End Try
     End Sub
 
-    ''' <summary>Reads the currently selected position direction.</summary>
+    ''' <summary>
+    ''' Gets the position direction represented by the current direction selector.
+    ''' </summary>
+    '''
+    ''' <returns>
+    ''' The <see cref="PositionSide.[Short]"/> value when the short position is selected; otherwise, <see cref="PositionSide.[Long]"/>.
+    ''' </returns>
     Private Function ReadSide() As PositionSide
         Return If(Me.sideBox.SelectedIndex = 1, PositionSide.[Short], PositionSide.[Long])
     End Function
 
-    ''' <summary>Parses an input using the same numeric grammar as the main window.</summary>
-    ''' <exception cref="ArgumentException">The value is absent or malformed.</exception>
+    ''' <summary>
+    ''' Parses the contents of an input field using the same numeric grammar and display preferences as the main calculator.
+    ''' </summary>
+    '''
+    ''' <param name="box">
+    ''' The text box containing the numeric input.
+    ''' </param>
+    '''
+    ''' <param name="caption">
+    ''' The human-readable name of the input, used in validation messages.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The parsed numeric value.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentException">Thrown when the input is missing, malformed or cannot be parsed as a finite number.</exception>
     Private Function ReadNumber(box As TextBox, caption As String) As Double
         Dim result As Double
         If Not ProfitLossCalculator.TryParsePrice(box.Text, Me.displayFormat, result) Then
@@ -188,7 +318,13 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Return result
     End Function
 
-    ''' <summary>Calculates the target estimate and formats all independent result quantities.</summary>
+    ''' <summary>
+    ''' Calculates the position estimate using the selected target mode and displays the target price, profit or loss, return on investment, exposure, quantity and theoretical margin exhaustion price.
+    ''' </summary>
+    '''
+    ''' <exception cref="ArgumentException">Thrown when a required numeric input is missing or malformed.</exception>
+    ''' <exception cref="ArgumentOutOfRangeException">Thrown when a position input or the implied target price is outside the supported calculation domain.</exception>
+    ''' <exception cref="ArithmeticException">Thrown when a derived result cannot be represented within the supported numerical range.</exception>
     Private Sub RefreshTarget()
         Dim capital As Double = Me.ReadNumber(Me.capitalBox, "capital")
         Dim leverage As Double = Me.ReadNumber(Me.leverageBox, "leverage")
@@ -208,7 +344,13 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.canCopy = True
     End Sub
 
-    ''' <summary>Calculates risk, reward and optional capital sizing.</summary>
+    ''' <summary>
+    ''' Calculates potential risk and reward, the break-even win rate and optional capital sizing from the specified exit prices and loss budget.
+    ''' </summary>
+    '''
+    ''' <exception cref="ArgumentException">Thrown when a required numeric input is missing or malformed, or when neither a take profit price nor a loss budget is supplied.</exception>
+    ''' <exception cref="ArgumentOutOfRangeException">Thrown when an input is outside the supported domain or an exit price is on the wrong side of the entry price.</exception>
+    ''' <exception cref="ArithmeticException">Thrown when a derived risk, reward or capital value cannot be represented.</exception>
     Private Sub RefreshRisk()
         Dim leverage As Double = Me.ReadNumber(Me.leverageBox, "leverage")
         Dim entry As Double = Me.ReadNumber(Me.entryBox, "entry price")
@@ -238,7 +380,13 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.canCopy = True
     End Sub
 
-    ''' <summary>Generates eleven evenly spaced scenarios centered on the entry price.</summary>
+    ''' <summary>
+    ''' Regenerates eleven evenly spaced price-change scenarios centered on the entry price and updates the scenario table and export availability.
+    ''' </summary>
+    '''
+    ''' <exception cref="ArgumentException">Thrown when a required numeric input is missing or malformed, or when the scenario step is zero, negative or greater than 20 percent.</exception>
+    ''' <exception cref="ArgumentOutOfRangeException">Thrown when a position input or a generated target price is outside the supported domain.</exception>
+    ''' <exception cref="ArithmeticException">Thrown when a generated scenario contains a derived value that cannot be represented.</exception>
     Private Sub RefreshScenarios()
         Me.scenarios.Clear()
         Me.scenarioGrid.Rows.Clear()
@@ -266,7 +414,21 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.canCopy = True
     End Sub
 
-    ''' <summary>Transfers the selected scenario's price change without rounding the derived price.</summary>
+    ''' <summary>
+    ''' Transfers the selected scenario's price change to the target calculator using the price-change mode and displays that calculator.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The scenario grid that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The double-click event data containing the row and column indices.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' Clicks outside the available scenario rows are ignored. The transferred percentage is formatted without the normal display rounding.
+    ''' </remarks>
     Private Sub UseScenario(sender As Object, e As DataGridViewCellEventArgs)
         If e.RowIndex < 0 OrElse e.RowIndex >= Me.scenarios.Count Then Return
         Dim selected As PositionEstimate = Me.scenarios(e.RowIndex)
@@ -280,7 +442,21 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.ShowPage(0)
     End Sub
 
-    ''' <summary>Adds a validated purchase and refreshes the weighted average.</summary>
+    ''' <summary>
+    ''' Validates and adds a purchase to the committed purchase collection and grid, then updates the weighted average entry estimate.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The add purchase button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' Invalid purchase inputs and unrepresentable calculations are reported through a warning dialog.
+    ''' </remarks>
     Private Sub AddPurchase(sender As Object, e As EventArgs)
         Try
             Dim purchase As New AssetPurchase(Me.ReadNumber(Me.purchaseAmountBox, "amount spent"),
@@ -301,7 +477,21 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         End Try
     End Sub
 
-    ''' <summary>Removes the selected committed purchase.</summary>
+    ''' <summary>
+    ''' Removes the selected purchase from the committed collection and grid, then refreshes the active calculation.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The remove purchase button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' No action is taken when no purchase row is selected.
+    ''' </remarks>
     Private Sub RemovePurchase(sender As Object, e As EventArgs)
         If Me.purchaseGrid.SelectedRows.Count = 0 Then Return
         Dim index As Integer = Me.purchaseGrid.SelectedRows(0).Index
@@ -310,12 +500,30 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.RefreshActivePage()
     End Sub
 
-    ''' <summary>Updates the remove command to reflect the current selection.</summary>
+    ''' <summary>
+    ''' Updates the enabled state of the remove purchase button to reflect the current grid selection.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The purchase grid that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub PurchaseSelectionChanged(sender As Object, e As EventArgs)
         Me.removePurchaseButton.Enabled = (Me.purchaseGrid.SelectedRows.Count > 0)
     End Sub
 
-    ''' <summary>Recalculates the weighted acquisition cost from committed rows.</summary>
+    ''' <summary>
+    ''' Recalculates the weighted average entry price from the committed purchases and updates the result and transfer command.
+    ''' </summary>
+    '''
+    ''' <exception cref="ArithmeticException">Thrown when an aggregate purchase value or derived average cannot be represented.</exception>
+    '''
+    ''' <remarks>
+    ''' When no purchases are available, the previous estimate is discarded and the transfer command is disabled.
+    ''' </remarks>
     Private Sub RefreshAverage()
         Me.average = Nothing
         Me.useAverageButton.Enabled = False
@@ -327,7 +535,13 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.ApplyAverageResult(PositionCalculator.CalculateAverageEntry(Me.purchases))
     End Sub
 
-    ''' <summary>Displays an already validated acquisition estimate.</summary>
+    ''' <summary>
+    ''' Stores and displays a validated weighted average entry estimate and enables the result transfer and copy commands.
+    ''' </summary>
+    '''
+    ''' <param name="estimate">
+    ''' The validated average entry estimate to display.
+    ''' </param>
     Private Sub ApplyAverageResult(estimate As AverageEntryEstimate)
         Me.average = estimate
         Me.PurchaseSelectionChanged(Me.purchaseGrid, EventArgs.Empty)
@@ -338,7 +552,21 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.canCopy = True
     End Sub
 
-    ''' <summary>Transfers only the total amount spent and weighted average entry price, then refreshes the target calculation.</summary>
+    ''' <summary>
+    ''' Transfers the total invested amount and weighted average entry price to the target calculator, then displays and refreshes that calculator.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The average entry transfer button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' The existing target value, target mode, leverage and position direction are preserved. No transfer is performed when an average entry estimate is unavailable.
+    ''' </remarks>
     Private Sub UseAverage(sender As Object, e As EventArgs)
         If Me.average Is Nothing Then Return
 
@@ -353,7 +581,13 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Me.ShowPage(0)
     End Sub
 
-    ''' <summary>Invalidates the active result and shows its diagnostic.</summary>
+    ''' <summary>
+    ''' Displays a diagnostic in the active tool and clears invalid scenario or average entry data where applicable.
+    ''' </summary>
+    '''
+    ''' <param name="message">
+    ''' The validation or calculation error message to display.
+    ''' </param>
     Private Sub ShowError(message As String)
         Select Case Me.activePage
             Case 0
@@ -376,7 +610,15 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         End Select
     End Sub
 
-    ''' <summary>Returns a scenario CSV with invariant numeric values and an explicit currency and direction.</summary>
+    ''' <summary>
+    ''' Builds a comma-separated representation of the current scenario estimates using culture-invariant numeric values and an explicit currency and direction.
+    ''' </summary>
+    '''
+    ''' <returns>
+    ''' An array containing the CSV header followed by one line for each available scenario.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentException">Thrown when a required position input is missing or malformed.</exception>
     Private Function ScenarioCsv() As String()
         Dim rows As New List(Of String) From {"Currency,Direction,Capital,Leverage,Entry price,Price change (%),Target price,Profit loss,ROI (%)"}
         Dim culture As CultureInfo = CultureInfo.InvariantCulture
@@ -385,14 +627,28 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Dim entry As Double = Me.ReadNumber(Me.entryBox, "entry price")
         Dim currency As String = If(Me.displayFormat.Currency = CurrencyKind.Euro, "EUR", "USD")
         For Each result As PositionEstimate In Me.scenarios
-            rows.Add(String.Join(",", New String() {currency, Me.sideBox.Text, capital.ToString("R", culture), leverage.ToString("R", culture),
+            rows.Add(String.Join(","c, New String() {currency, Me.sideBox.Text, capital.ToString("R", culture), leverage.ToString("R", culture),
                 entry.ToString("R", culture), result.PriceChangePercent.ToString("R", culture), result.TargetPrice.ToString("R", culture),
                 result.ProfitLoss.ToString("R", culture), result.RoiPercent.ToString("R", culture)}))
         Next
         Return rows.ToArray()
     End Function
 
-    ''' <summary>Writes the current scenario table only after explicit file selection.</summary>
+    ''' <summary>
+    ''' Prompts for a destination and writes the current scenario data to a UTF-8 CSV file with a byte order mark.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The export scenarios button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' No file is written when there are no scenarios or the dialog is cancelled. I/O and access errors are reported through an error dialog.
+    ''' </remarks>
     Private Sub ExportScenarios(sender As Object, e As EventArgs)
         If Me.scenarios.Count = 0 Then Return
         Using dialog As New SaveFileDialog With {.Filter = "CSV files (*.csv)|*.csv", .DefaultExt = "csv", .AddExtension = True,
@@ -408,7 +664,21 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         End Using
     End Sub
 
-    ''' <summary>Copies the active valid output, or the scenario CSV, to the clipboard.</summary>
+    ''' <summary>
+    ''' Copies the active tool result, or the scenario CSV data, to the system clipboard.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The copy summary button that raised the event.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' No action is taken when the active result is unavailable. Clipboard access failures represented by <see cref="ExternalException"/> are reported through a warning dialog.
+    ''' </remarks>
     Private Sub CopySummary(sender As Object, e As EventArgs)
         If Not Me.canCopy Then Return
         Dim summary As String
@@ -425,44 +695,130 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         End Try
     End Sub
 
-    ''' <summary>Formats a number with sufficient precision to reparse it without display rounding.</summary>
+    ''' <summary>
+    ''' Formats a floating-point value with seventeen significant digits using the selected numeric culture, without applying the normal display rounding.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The numeric value to format.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The round-trip numeric representation.
+    ''' </returns>
     Private Function RoundTrip(value As Double) As String
         Return value.ToString("G17", Me.displayFormat.Culture)
     End Function
 
-    ''' <summary>Formats prices and quantities, retaining very small nonzero values.</summary>
+    ''' <summary>
+    ''' Formats a price or asset quantity using the selected display format, preserving very small nonzero values through round-trip formatting.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The price or quantity to format.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The formatted price or quantity.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentOutOfRangeException">Thrown when the value is not finite.</exception>
     Private Function Price(value As Double) As String
         If value <> 0 AndAlso Math.Abs(value) < 0.0000000001R Then Return Me.RoundTrip(value)
         Return ProfitLossCalculator.FormatPrice(value, Me.displayFormat)
     End Function
 
-    ''' <summary>Formats a monetary amount in the selected display currency.</summary>
+    ''' <summary>
+    ''' Formats a monetary amount using the selected currency and two decimal places.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The monetary amount to format.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The formatted monetary amount.
+    ''' </returns>
     Private Function Money(value As Double) As String
         Return Me.displayFormat.FormatCurrency(value, 2)
     End Function
 
-    ''' <summary>Formats a signed monetary outcome.</summary>
+    ''' <summary>
+    ''' Formats a monetary outcome and explicitly prefixes positive amounts with a plus sign.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The signed monetary outcome to format.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The formatted monetary outcome.
+    ''' </returns>
     Private Function SignedMoney(value As Double) As String
         Return If(value > 0, $"+{Me.Money(value)}", Me.Money(value))
     End Function
 
-    ''' <summary>Formats a dimensionless number.</summary>
+    ''' <summary>
+    ''' Formats a dimensionless number with grouping and up to six fractional digits, using round-trip formatting for very small nonzero values.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The numeric value to format.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The formatted numeric value.
+    ''' </returns>
     Private Function Number(value As Double) As String
         If value <> 0 AndAlso Math.Abs(value) < 0.000001R Then Return Me.RoundTrip(value)
         Return Me.displayFormat.FormatNumber(value, "#,##0.######")
     End Function
 
-    ''' <summary>Formats a signed percentage.</summary>
+    ''' <summary>
+    ''' Formats a percentage with a percent suffix and an explicit plus sign for positive values.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The percentage value to format, expressed in percentage points rather than as a fractional ratio.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The formatted signed percentage.
+    ''' </returns>
     Private Function Percent(value As Double) As String
         Return $"{If(value > 0, "+", String.Empty)}{Me.Number(value)}%"
     End Function
 
-    ''' <summary>Gets the semantic palette color of an outcome.</summary>
+    ''' <summary>
+    ''' Gets the semantic theme color associated with the sign of a calculation outcome.
+    ''' </summary>
+    '''
+    ''' <param name="value">
+    ''' The signed numeric outcome used to determine the color.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The profit color for positive values, the loss color for negative values, or the neutral result color otherwise.
+    ''' </returns>
     Private Function OutcomeColor(value As Double) As Color
         Return If(value > 0, Me.palette.ProfitColor, If(value < 0, Me.palette.LossColor, Me.palette.NeutralResultColor))
     End Function
 
-    ''' <summary>Displays a valid tool result.</summary>
+    ''' <summary>
+    ''' Displays a valid tool result, applies the appropriate text color and resets the text selection to the beginning.
+    ''' </summary>
+    '''
+    ''' <param name="box">
+    ''' The output text box to update.
+    ''' </param>
+    '''
+    ''' <param name="value">
+    ''' The formatted result text to display.
+    ''' </param>
+    '''
+    ''' <param name="outcome">
+    ''' The signed outcome used to determine the text color. A value of zero uses the normal text color.
+    ''' </param>
     Private Sub SetOutput(box As TextBox, value As String, outcome As Double)
         box.Text = value
         box.ForeColor = If(outcome = 0, Me.palette.TextColor, Me.OutcomeColor(outcome))
@@ -470,7 +826,9 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         box.SelectionLength = 0
     End Sub
 
-    ''' <summary>Applies the shared palette to all controls without recursive traversal.</summary>
+    ''' <summary>
+    ''' Applies the current theme palette to the form and its controls using an iterative traversal, then highlights the active navigation button.
+    ''' </summary>
     Private Sub ApplyPalette()
         Me.BackColor = Me.palette.WindowBackColor
         Me.ForeColor = Me.palette.TextColor
@@ -484,7 +842,9 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
             End If
             control.ForeColor = Me.palette.TextColor
             control.BackColor = Me.palette.WindowBackColor
-            If TypeOf control Is TextBox OrElse TypeOf control Is ComboBox Then
+            If TypeOf control Is ThemedComboBox Then
+                DirectCast(control, ThemedComboBox).ApplyPalette(Me.palette)
+            ElseIf TypeOf control Is TextBox OrElse TypeOf control Is ComboBox Then
                 control.BackColor = Me.palette.InputBackColor
             ElseIf TypeOf control Is Button Then
                 Dim button As Button = DirectCast(control, Button)
@@ -509,10 +869,16 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         selected.FlatAppearance.MouseDownBackColor = Me.palette.AccentColor
     End Sub
 
-    ''' <summary>Applies the original palette to a grid and all existing rows.</summary>
-    ''' <param name="grid">The grid to recolor.</param>
+    ''' <summary>
+    ''' Applies the current theme palette to the grid, its headers, default styles, columns and existing rows.
+    ''' </summary>
+    '''
+    ''' <param name="grid">
+    ''' The data grid to recolor.
+    ''' </param>
     Private Sub ApplyGridPalette(grid As DataGridView)
         grid.EnableHeadersVisualStyles = False
+        grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single
         grid.BackgroundColor = Me.palette.CardBackColor
         grid.GridColor = Me.palette.CardBorderColor
         AdvancedCalculationsForm.SetGridStyleColors(grid.DefaultCellStyle, Me.palette.InputBackColor, Me.palette.TextColor,
@@ -535,12 +901,29 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         grid.Invalidate()
     End Sub
 
-    ''' <summary>Sets the colors of a cell style without changing its layout or formatting.</summary>
-    ''' <param name="style">The style to update.</param>
-    ''' <param name="background">The normal background color.</param>
-    ''' <param name="foreground">The normal text color.</param>
-    ''' <param name="selectionBackground">The selected background color.</param>
-    ''' <param name="selectionForeground">The selected text color.</param>
+    ''' <summary>
+    ''' Sets the normal and selected colors of a cell style without changing its layout or value formatting.
+    ''' </summary>
+    '''
+    ''' <param name="style">
+    ''' The cell style to update.
+    ''' </param>
+    '''
+    ''' <param name="background">
+    ''' The normal background color.
+    ''' </param>
+    '''
+    ''' <param name="foreground">
+    ''' The normal text color.
+    ''' </param>
+    '''
+    ''' <param name="selectionBackground">
+    ''' The background color used when the cell is selected.
+    ''' </param>
+    '''
+    ''' <param name="selectionForeground">
+    ''' The text color used when the cell is selected.
+    ''' </param>
     Private Shared Sub SetGridStyleColors(style As DataGridViewCellStyle, background As Color, foreground As Color,
                                            selectionBackground As Color, selectionForeground As Color)
         style.BackColor = background
@@ -549,9 +932,17 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         style.SelectionForeColor = selectionForeground
     End Sub
 
-    ''' <summary>Applies explicit colors to actual cells, avoiding designer-generated style inheritance.</summary>
-    ''' <param name="grid">The owning grid.</param>
-    ''' <param name="row">The row to recolor.</param>
+    ''' <summary>
+    ''' Applies explicit colors to a grid row and its cells while preserving existing semantic outcome colors in the scenario result columns.
+    ''' </summary>
+    '''
+    ''' <param name="grid">
+    ''' The data grid that owns the row.
+    ''' </param>
+    '''
+    ''' <param name="row">
+    ''' The row whose cell styles are to be updated.
+    ''' </param>
     Private Sub ApplyGridRowPalette(grid As DataGridView, row As DataGridViewRow)
         AdvancedCalculationsForm.SetGridStyleColors(row.DefaultCellStyle, Me.palette.InputBackColor, Me.palette.TextColor,
                               Me.palette.AccentColor, Me.palette.AccentTextColor)
@@ -566,9 +957,17 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Next
     End Sub
 
-    ''' <summary>Colors newly created rows before the calculation assigns semantic outcome colors.</summary>
-    ''' <param name="sender">The grid that received new rows.</param>
-    ''' <param name="e">The inserted row range.</param>
+    ''' <summary>
+    ''' Applies the current palette to newly inserted grid rows before semantic outcome colors are assigned.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The data grid that received new rows.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The event data containing the starting row index and number of inserted rows.
+    ''' </param>
     Private Sub GridRowsAdded(sender As Object, e As DataGridViewRowsAddedEventArgs)
         Dim grid As DataGridView = DirectCast(sender, DataGridView)
         For index As Integer = e.RowIndex To e.RowIndex + e.RowCount - 1
@@ -576,9 +975,17 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
         Next
     End Sub
 
-    ''' <summary>Enforces the original colors on the effective style WinForms uses to display each data cell.</summary>
-    ''' <param name="sender">The grid formatting a cell.</param>
-    ''' <param name="e">The cell and its effective style.</param>
+    ''' <summary>
+    ''' Applies the current palette to the effective cell style used by WinForms, preserving scenario outcome colors where available.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The data grid formatting the cell.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The formatting event data containing the cell indices and effective cell style.
+    ''' </param>
     Private Sub GridCellFormatting(sender As Object, e As DataGridViewCellFormattingEventArgs)
         If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
         Dim grid As DataGridView = DirectCast(sender, DataGridView)
@@ -591,13 +998,25 @@ Partial Friend NotInheritable Class AdvancedCalculationsForm
                               Me.palette.AccentColor, Me.palette.AccentTextColor)
     End Sub
 
-    ''' <summary>Applies the native title-bar theme when the handle is created.</summary>
+    ''' <summary>
+    ''' Raises the <see cref="Control.HandleCreated"/> event and applies the native dark title bar when runtime initialization is complete and the current theme is dark.
+    ''' </summary>
+    '''
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
         If Me.runtimeInitialized AndAlso Me.palette.IsDark Then WindowsTheme.SetImmersiveDarkMode(Me.Handle, True)
     End Sub
 
-    ''' <summary>Refreshes the palette and title bar when the Windows app theme changes.</summary>
+    ''' <summary>
+    ''' Processes Windows messages and updates the form palette, active result and native title bar when the Windows application theme changes.
+    ''' </summary>
+    '''
+    ''' <param name="m">
+    ''' The Windows message to process.
+    ''' </param>
     Protected Overrides Sub WndProc(ByRef m As Message)
         MyBase.WndProc(m)
         If Not Me.runtimeInitialized OrElse Not WindowsTheme.IsColorModeChangeMessage(m.Msg, m.LParam) Then Return

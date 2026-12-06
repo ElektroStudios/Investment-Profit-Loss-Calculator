@@ -106,9 +106,13 @@ Namespace Core
         ''' </exception>
         Public Shared Function TryNormalize(text As String, preferredDecimalSeparator As Char, ByRef normalized As String) As Boolean
 
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(text)
+#Else
             If text Is Nothing Then
                 Throw New ArgumentNullException(NameOf(text))
             End If
+#End If
             If preferredDecimalSeparator <> "."c AndAlso preferredDecimalSeparator <> ","c Then
                 Throw New ArgumentOutOfRangeException(NameOf(preferredDecimalSeparator), preferredDecimalSeparator, "The decimal separator must be ""."" or "",""")
             End If

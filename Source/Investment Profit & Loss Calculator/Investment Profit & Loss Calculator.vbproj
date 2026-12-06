@@ -78,6 +78,9 @@
     <Compile Include="UI\Theming\WindowCapture.vb" />
     <Compile Include="User Controls\CardPanel.vb" />
     <Compile Include="User Controls\InputFrame.vb" />
+    <Compile Include="User Controls\ThemedComboBox.vb">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="User Controls\ThemedNumericUpDown.vb" />
     <Compile Include="User Controls\CustomTextBox.vb">
       <SubType>Component</SubType>

@@ -155,9 +155,13 @@ Namespace Core
 
             Select Case mode
                 Case PositionTargetMode.Price
+#If NETCOREAPP Then
+                    ArgumentOutOfRangeException.ThrowIfNegative(target)
+#Else
                     If target < 0 Then
                         Throw New ArgumentOutOfRangeException(NameOf(target), "Target price cannot be negative.")
                     End If
+#End If
                     price = target
                     ' Subtract prices first to avoid cancellation from subtracting nearly equal notionals.
                     change = RequireFiniteResult((price - entryPrice) / entryPrice)
@@ -255,7 +259,11 @@ Namespace Core
         ''' <exception cref="ArgumentException">The collection is empty or contains a null purchase.</exception>
         ''' <exception cref="ArithmeticException">A total or derived quantity cannot be represented.</exception>
         Public Shared Function CalculateAverageEntry(purchases As IEnumerable(Of AssetPurchase)) As AverageEntryEstimate
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(purchases)
+#Else
             If purchases Is Nothing Then Throw New ArgumentNullException(NameOf(purchases))
+#End If
             Dim amount As Double = 0
             Dim quantity As Double = 0
             For Each purchase As AssetPurchase In purchases
@@ -286,7 +294,11 @@ Namespace Core
         ''' <exception cref="ArgumentOutOfRangeException">Leverage is nonfinite or less than one.</exception>
         Private Shared Sub ValidateLeverage(leverage As Double)
             RequireFiniteArgument(leverage, NameOf(leverage))
+#If NETCOREAPP Then
+            ArgumentOutOfRangeException.ThrowIfLessThan(leverage, 1)
+#Else
             If leverage < 1 Then Throw New ArgumentOutOfRangeException(NameOf(leverage), "Leverage must be at least one.")
+#End If
         End Sub
 
         ''' <summary>Returns the signed exposure multiplier for the specified side.</summary>

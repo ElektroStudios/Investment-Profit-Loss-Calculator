@@ -1,4 +1,12 @@
-﻿
+﻿#Region " Option Statements "
+
+Option Strict Off
+Option Explicit On
+Option Infer Off
+
+#End Region
+
+
 Imports System.Diagnostics
 Imports System.Drawing.Imaging
 Imports System.Globalization
@@ -10,11 +18,29 @@ Imports Core
 
 Imports Theming
 
-Public Class Form1
+''' <summary>
+''' Provides the main investment profit and loss calculator, including live input validation, display preferences and screenshot capture.
+''' </summary>
+Public NotInheritable Class Form1 ' NOSONAR
 
+    ''' <summary>
+    ''' The latest parsed amount of invested capital, or zero when parsing fails.
+    ''' </summary>
     Private invested As Double
+
+    ''' <summary>
+    ''' The latest parsed asset entry price, or zero when parsing fails.
+    ''' </summary>
     Private currentPrice As Double
+
+    ''' <summary>
+    ''' The latest parsed asset target price, with negative values normalized to zero.
+    ''' </summary>
     Private targetPrice As Double
+
+    ''' <summary>
+    ''' The latest parsed leverage multiplier. The initial value is one.
+    ''' </summary>
     Private leverage As Double = 1
 
 #Region " Theming "
@@ -27,6 +53,10 @@ Public Class Form1
     ''' <summary>
     ''' Gets the palette of the theme currently applied to the window.
     ''' </summary>
+    '''
+    ''' <value>
+    ''' The currently applied theme palette.
+    ''' </value>
     Friend ReadOnly Property CurrentPalette As ThemePalette
         Get
             Return Me.currentPaletteField
@@ -34,8 +64,12 @@ Public Class Form1
     End Property
 
     ''' <summary>
-    ''' Initializes a new instance of the <see cref="Form1"/> class.
+    ''' Initializes a new instance of the <see cref="Form1" /> class.
     ''' </summary>
+    '''
+    ''' <exception cref="InvalidOperationException">
+    ''' Thrown when the saved currency or decimal separator preference is invalid.
+    ''' </exception>
     Public Sub New()
         Me.InitializeComponent()
         Me.ApplyTheme(Me.currentPaletteField)
@@ -43,12 +77,16 @@ Public Class Form1
     End Sub
 
     ''' <summary>
-    ''' Raises the <see cref="Control.HandleCreated"/> event.
-    ''' <para></para>
-    ''' The title bar dark mode is applied here (and not in the Load event), 
-    ''' because the DWM attribute only takes effect when it is set before the window is shown.
-    ''' This method also runs again if the window handle is recreated.
+    ''' Raises the <see cref="Control.HandleCreated"/> event and applies the native dark title bar when the current palette is dark.
     ''' </summary>
+    '''
+    ''' <param name="e">
+    ''' The event data associated with creation of the window handle.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' The title bar theme is applied when the handle is created, including handle recreation, rather than waiting until the form is loaded.
+    ''' </remarks>
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
 
@@ -59,11 +97,15 @@ Public Class Form1
 
     ''' <summary>
     ''' Processes Windows messages.
-    ''' <para></para>
+    ''' <para />
     ''' When the user switches between the light and dark modes in the Windows settings, Windows broadcasts
-    ''' WM_SETTINGCHANGE with the "ImmersiveColorSet" parameter to all top-level windows, 
+    ''' WM_SETTINGCHANGE with the "ImmersiveColorSet" parameter to all top-level windows,
     ''' and the theme of the window is updated immediately.
     ''' </summary>
+    '''
+    ''' <param name="m">
+    ''' The Windows message to process, passed by reference.
+    ''' </param>
     Protected Overrides Sub WndProc(ByRef m As Message)
         MyBase.WndProc(m)
 
@@ -75,8 +117,9 @@ Public Class Form1
     ''' <summary>
     ''' Applies the dark or light theme to the window and its title bar, if it is not already applied.
     ''' </summary>
+    '''
     ''' <param name="isDarkMode">
-    ''' <see langword="True"/> to apply the dark theme; <see langword="False"/> to apply the light theme.
+    ''' <see langword="True" /> to apply the dark theme; <see langword="False" /> to apply the light theme.
     ''' </param>
     Friend Sub ApplyThemeMode(isDarkMode As Boolean)
 
@@ -96,14 +139,23 @@ Public Class Form1
     ''' <summary>
     ''' Applies the colors of the specified palette to the window and its controls.
     ''' </summary>
+    '''
     ''' <param name="palette">
     ''' The palette to apply.
     ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Thrown when <paramref name="palette"/> is <see langword="Nothing"/>.
+    ''' </exception>
     Private Sub ApplyTheme(palette As ThemePalette)
 
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(palette)
+#Else
         If palette Is Nothing Then
             Throw New ArgumentNullException(NameOf(palette))
         End If
+#End If
 
         Me.SuspendLayout()
 
@@ -161,6 +213,14 @@ Public Class Form1
     ''' <summary>
     ''' Applies the colors of the specified palette to a flat button.
     ''' </summary>
+    '''
+    ''' <param name="button">
+    ''' The button whose flat appearance is updated.
+    ''' </param>
+    '''
+    ''' <param name="palette">
+    ''' The theme palette supplying the button colors.
+    ''' </param>
     Private Shared Sub ApplyFlatButtonColors(button As ButtonBase, palette As ThemePalette)
         button.UseVisualStyleBackColor = False
         button.FlatStyle = FlatStyle.Flat
@@ -213,8 +273,8 @@ Public Class Form1
 
     ''' <summary>
     ''' The display format (currency and decimal separator) currently applied to the window.
-    ''' <para></para>
-    ''' It is initialized with the default format, because <see cref="Form1.InitializeComponent"/> already raises
+    ''' <para />
+    ''' It is initialized with the default format, because <see cref="Form1.InitializeComponent" /> already raises
     ''' events that format values; the saved format is applied right after it, in the constructor.
     ''' </summary>
     Private displayFormatField As DisplayFormat = DisplayFormat.Default
@@ -222,6 +282,10 @@ Public Class Form1
     ''' <summary>
     ''' Gets the display format (currency and decimal separator) currently applied to the window.
     ''' </summary>
+    '''
+    ''' <value>
+    ''' The currently applied currency and decimal separator preferences.
+    ''' </value>
     Friend ReadOnly Property CurrentDisplayFormat As DisplayFormat
         Get
             Return Me.displayFormatField
@@ -232,21 +296,27 @@ Public Class Form1
     ''' Applies the specified display format (currency and decimal separator) to the window:
     ''' the displayed prices, amounts and numeric controls are reformatted, keeping their values.
     ''' </summary>
+    '''
     ''' <param name="format">
     ''' The display format to apply.
     ''' </param>
-    ''' 
+    '''
     ''' <param name="persist">
-    ''' <see langword="True"/> to save the format in the user settings, so it is restored the next time.
+    ''' <see langword="True" /> to save the format in the user settings, so it is restored the next time.
     ''' </param>
+    '''
     ''' <exception cref="ArgumentNullException">
-    ''' Thrown when <paramref name="format"/> is <see langword="Nothing"/>.
+    ''' Thrown when <paramref name="format" /> is <see langword="Nothing" />.
     ''' </exception>
     Friend Sub ApplyDisplayFormat(format As DisplayFormat, persist As Boolean)
 
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(format)
+#Else
         If format Is Nothing Then
             Throw New ArgumentNullException(NameOf(format))
         End If
+#End If
 
         ' The prices are parsed with the previous format, before switching to the new one.
         Dim previousFormat As DisplayFormat = Me.displayFormatField
@@ -282,15 +352,32 @@ Public Class Form1
 
     ''' <summary>
     ''' Converts a price text from a display format to another (e.g. "1,344.00" to "1.344,00").
-    ''' <para></para>
+    ''' <para />
     ''' Empty or invalid text is returned unchanged.
     ''' </summary>
+    '''
+    ''' <param name="text">
+    ''' The original price text to convert.
+    ''' </param>
+    '''
+    ''' <param name="sourceFormat">
+    ''' The display format used to parse the original text.
+    ''' </param>
+    '''
+    ''' <param name="targetFormat">
+    ''' The display format used to represent the parsed price.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' The price formatted with <paramref name="targetFormat"/> if parsing succeeds; otherwise, the original text.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Thrown when <paramref name="text"/> or <paramref name="sourceFormat"/> is <see langword="Nothing"/>, or when parsing succeeds and <paramref name="targetFormat"/> is <see langword="Nothing"/>.
+    ''' </exception>
     Friend Shared Function ConvertPriceText(text As String, sourceFormat As DisplayFormat, targetFormat As DisplayFormat) As String
         Dim price As Double
-        If ProfitLossCalculator.TryParsePrice(text, sourceFormat, price) Then
-            Return ProfitLossCalculator.FormatPrice(price, targetFormat)
-        End If
-        Return text
+        Return If(ProfitLossCalculator.TryParsePrice(text, sourceFormat, price), ProfitLossCalculator.FormatPrice(price, targetFormat), text)
     End Function
 
     ''' <summary>
@@ -312,11 +399,33 @@ Public Class Form1
                "Decimal separator: dot (1,000.00). Click to switch to comma (1.000,00)."))
     End Sub
 
+    ''' <summary>
+    ''' Switches between US dollars and euros, updates the displayed values and persists the currency preference.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The currency selector button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The click event data.
+    ''' </param>
     Private Sub ButtonCurrency_Click(sender As Object, e As EventArgs) Handles ButtonCurrency.Click
         Dim currency As CurrencyKind = If(Me.displayFormatField.Currency = CurrencyKind.Euro, CurrencyKind.UsDollar, CurrencyKind.Euro)
         Me.ApplyDisplayFormat(Me.displayFormatField.WithCurrency(currency), persist:=True)
     End Sub
 
+    ''' <summary>
+    ''' Switches the preferred decimal separator between a dot and a comma, updates the displayed values and persists the preference.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The decimal separator selector button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The click event data.
+    ''' </param>
     Private Sub ButtonDecimalSeparator_Click(sender As Object, e As EventArgs) Handles ButtonDecimalSeparator.Click
         Dim separator As DecimalSeparatorKind = If(Me.displayFormatField.DecimalSeparator = DecimalSeparatorKind.Comma, DecimalSeparatorKind.Dot, DecimalSeparatorKind.Comma)
         Me.ApplyDisplayFormat(Me.displayFormatField.WithDecimalSeparator(separator), persist:=True)
@@ -325,6 +434,11 @@ Public Class Form1
     ''' <summary>
     ''' Loads the display format saved in the user settings.
     ''' </summary>
+    '''
+    ''' <returns>
+    ''' The display format reconstructed from the saved currency and decimal separator preferences.
+    ''' </returns>
+    '''
     ''' <exception cref="InvalidOperationException">
     ''' Thrown when the saved settings contain an invalid value.
     ''' </exception>
@@ -335,10 +449,22 @@ Public Class Form1
     ''' <summary>
     ''' Saves the specified display format in the user settings.
     ''' </summary>
+    '''
+    ''' <param name="format">
+    ''' The currency and decimal separator preferences to persist.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Thrown when <paramref name="format"/> is <see langword="Nothing"/>.
+    ''' </exception>
     Friend Shared Sub SaveDisplayFormatToSettings(format As DisplayFormat)
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(format)
+#Else
         If format Is Nothing Then
             Throw New ArgumentNullException(NameOf(format))
         End If
+#End If
 
         My.Settings.Currency = format.Currency.ToString()
         My.Settings.DecimalSeparator = format.DecimalSeparator.ToString()
@@ -348,13 +474,19 @@ Public Class Form1
     ''' <summary>
     ''' Parses a display format from the names of its currency and decimal separator, as saved in the settings.
     ''' </summary>
+    '''
     ''' <param name="currencyName">
-    ''' The name of a <see cref="CurrencyKind"/> value (e.g. "Euro").
+    ''' The name of a <see cref="CurrencyKind" /> value (e.g. "Euro").
     ''' </param>
-    ''' 
+    '''
     ''' <param name="decimalSeparatorName">
-    ''' The name of a <see cref="DecimalSeparatorKind"/> value (e.g. "Comma").
+    ''' The name of a <see cref="DecimalSeparatorKind" /> value (e.g. "Comma").
     ''' </param>
+    '''
+    ''' <returns>
+    ''' A display format containing the specified currency and decimal separator.
+    ''' </returns>
+    '''
     ''' <exception cref="InvalidOperationException">
     ''' Thrown when a name is not a valid value.
     ''' </exception>
@@ -385,6 +517,10 @@ Public Class Form1
     ''' Updates the GitHub button image: the white mark for the dark theme and the black mark for the light theme,
     ''' scaled to the size of the button.
     ''' </summary>
+    '''
+    ''' <param name="palette">
+    ''' The theme palette used to select the appropriate GitHub mark.
+    ''' </param>
     Private Sub UpdateGitHubButtonImage(palette As ThemePalette)
 
         Dim side As Integer = Math.Max(8, CInt(Math.Round(Me.ButtonGitHub.ClientSize.Height * 0.62)))
@@ -403,14 +539,38 @@ Public Class Form1
     ''' <summary>
     ''' Scales an image to fit in a square of the specified side, keeping its aspect ratio, with high quality.
     ''' </summary>
+    '''
+    ''' <param name="source">
+    ''' The source image to scale.
+    ''' </param>
+    '''
+    ''' <param name="side">
+    ''' The width and height, in pixels, of the square output bitmap.
+    ''' </param>
+    '''
+    ''' <returns>
+    ''' A new square bitmap containing the scaled, centered image on a transparent background. The caller owns the returned bitmap and must dispose it.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Thrown when <paramref name="source"/> is <see langword="Nothing"/>.
+    ''' </exception>
+    ''' <exception cref="ArgumentOutOfRangeException">
+    ''' Thrown when <paramref name="side"/> is zero or negative.
+    ''' </exception>
     Friend Shared Function ScaleImage(source As Image, side As Integer) As Bitmap
 
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(source)
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(side)
+#Else
         If source Is Nothing Then
             Throw New ArgumentNullException(NameOf(source))
         End If
         If side <= 0 Then
             Throw New ArgumentOutOfRangeException(NameOf(side), side, "The side must be greater than zero.")
         End If
+#End If
 
         Dim ratio As Double = Math.Min(side / source.Width, side / source.Height)
         Dim width As Integer = Math.Max(1, CInt(Math.Round(source.Width * ratio)))
@@ -426,12 +586,34 @@ Public Class Form1
         Return result
     End Function
 
+    ''' <summary>
+    ''' Opens the project repository in the default web browser.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The GitHub repository button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The click event data.
+    ''' </param>
     Private Sub ButtonGitHub_Click(sender As Object, e As EventArgs) Handles ButtonGitHub.Click
         ' UseShellExecute is required to open the URL with the default web browser.
         Using Process.Start(New ProcessStartInfo(RepositoryUrl) With {.UseShellExecute = True})
         End Using
     End Sub
 
+    ''' <summary>
+    ''' Disposes the scaled GitHub button image owned by this form.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The form being disposed.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The disposal event data.
+    ''' </param>
     Private Sub Form1_Disposed(sender As Object, e As EventArgs) Handles Me.Disposed
         ' Button does not dispose its Image, and the scaled images are owned by this window.
         Me.ButtonGitHub.Image?.Dispose()
@@ -439,6 +621,17 @@ Public Class Form1
 
 #End Region
 
+    ''' <summary>
+    ''' Applies the selected numeric culture and sets the window title to include the application version.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The form being loaded.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The load event data.
+    ''' </param>
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         ' The numeric up/down controls display and parse numbers using the culture of the thread.
         Application.CurrentCulture = Me.displayFormatField.Culture
@@ -446,6 +639,21 @@ Public Class Form1
         Me.Text = $"{My.Application.Info.Title} {My.Application.Info.Version.ToString(2)}"
     End Sub
 
+    ''' <summary>
+    ''' Reads the live invested amount without forcing edit validation, updates its error indicator and recalculates the result.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The invested amount numeric input control.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The text change or value change event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' The live edit text is read rather than the Value property to avoid formatting the input and moving the caret during typing.
+    ''' </remarks>
     Private Sub NumericUpDownInvestedMoney_TextChanged(sender As Object, e As EventArgs) Handles NumericUpDownInvestedMoney.TextChanged, NumericUpDownInvestedMoney.ValueChanged
         ' Value is not read here: reading it while typing reformats the text and moves the caret to the beginning.
         Dim value As Decimal
@@ -455,6 +663,17 @@ Public Class Form1
         Me.CalculatePL()
     End Sub
 
+    ''' <summary>
+    ''' Restores the minimum invested amount when the control loses focus with an empty or whitespace-only edit.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The invested amount numeric input control that lost focus.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The focus loss event data.
+    ''' </param>
     Private Sub NumericUpDownInvestedMoney_LostFocus(sender As Object, e As EventArgs) Handles NumericUpDownInvestedMoney.LostFocus
         Dim num As NumericUpDown = DirectCast(sender, NumericUpDown)
         If String.IsNullOrWhiteSpace(num.Text) Then
@@ -462,6 +681,17 @@ Public Class Form1
         End If
     End Sub
 
+    ''' <summary>
+    ''' Reads the entry price, updates its error indicator, synchronizes the dependent target input and recalculates the result.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The entry price text box.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The text change event data.
+    ''' </param>
     Private Sub TextBoxcurrentPrice_TextChanged(sender As Object, e As EventArgs) Handles TextBoxCurrentPrice.TextChanged
         Dim isValid As Boolean = ProfitLossCalculator.TryParsePrice(Me.TextBoxCurrentPrice.Text, Me.displayFormatField, Me.currentPrice)
         Me.FrameCurrentPrice.HasError = Form1.IsInvalidInput(Me.TextBoxCurrentPrice.Text, isValid)
@@ -475,8 +705,23 @@ Public Class Form1
         Me.CalculatePL()
     End Sub
 
+    ''' <summary>
+    ''' Reads the target price, normalizes negative values to zero, updates validation and synchronizes the percentage when price mode is active.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The target price text box.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The text change event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' In percentage mode, the displayed target price is derived from the percentage and does not update the percentage input.
+    ''' </remarks>
     Private Sub TextBoxtargetPrice_TextChanged(sender As Object, e As EventArgs) Handles TextBoxTargetPrice.TextChanged
-        Dim tb As CustomTextBox = DirectCast(sender, TextBox)
+        Dim tb As CustomTextBox = DirectCast(sender, CustomTextBox)
         Dim isValid As Boolean = ProfitLossCalculator.TryParsePrice(tb.Text, Me.displayFormatField, Me.targetPrice)
         If Me.targetPrice < 0 Then
             Me.targetPrice = 0
@@ -493,66 +738,103 @@ Public Class Form1
         End If
     End Sub
 
+    ''' <summary>
+    ''' Suppresses typed characters that are not permitted in price input fields.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The price text box receiving the keystroke.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The keystroke event data, including the typed character and the handled flag.
+    ''' </param>
     Private Sub PriceTextBox_KeyPress(sender As Object, e As KeyPressEventArgs) Handles TextBoxCurrentPrice.KeyPress, TextBoxTargetPrice.KeyPress
         If Not Form1.IsAllowedPriceChar(e.KeyChar) Then
             e.Handled = True
         End If
     End Sub
 
+    ''' <summary>
+    ''' Formats valid price text when either price input loses focus.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The price text box losing focus.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The focus loss event data.
+    ''' </param>
     Private Sub PriceTextBox_Leave(sender As Object, e As EventArgs) Handles TextBoxCurrentPrice.Leave, TextBoxTargetPrice.Leave
         Me.FormatPriceText(DirectCast(sender, TextBox))
     End Sub
 
     ''' <summary>
-    ''' Determines whether the specified character can be typed in a price text box: 
-    ''' digits, the dot and the comma (decimal and thousands separators) and control characters 
+    ''' Determines whether the specified character can be typed in a price text box:
+    ''' digits, the dot and the comma (decimal and thousands separators) and control characters
     ''' (e.g. backspace, or Ctrl+C / Ctrl+V / Ctrl+X / Ctrl+Z / Ctrl+A).
-    ''' <para></para>
-    ''' This only prevents obviously wrong characters: a text made of allowed characters can still be invalid 
+    ''' <para />
+    ''' This only prevents obviously wrong characters: a text made of allowed characters can still be invalid
     ''' (e.g. "3.00.33.3.88"), and a pasted text is not filtered; those cases are reported as input errors.
     ''' </summary>
+    '''
     ''' <param name="c">
     ''' The typed character.
     ''' </param>
+    '''
     ''' <returns>
-    ''' <see langword="True"/> if the character can be typed; otherwise, <see langword="False"/>.
+    ''' <see langword="True" /> if the character can be typed; otherwise, <see langword="False" />.
     ''' </returns>
     Friend Shared Function IsAllowedPriceChar(c As Char) As Boolean
         Return Char.IsControl(c) OrElse (c >= "0"c AndAlso c <= "9"c) OrElse c = "."c OrElse c = ","c
     End Function
 
     ''' <summary>
-    ''' Determines whether the text of an input field must be reported as invalid.
-    ''' <para></para>
-    ''' An empty field is not an error (the result is just not available).
+    ''' Determines whether nonempty input that failed parsing must be reported as invalid.
     ''' </summary>
+    '''
     ''' <param name="text">
     ''' The text of the input field.
     ''' </param>
-    ''' 
+    '''
     ''' <param name="isParsed">
-    ''' <see langword="True"/> if the text was parsed successfully; otherwise, <see langword="False"/>.
+    ''' <see langword="True" /> if the text was parsed successfully; otherwise, <see langword="False" />.
     ''' </param>
+    '''
     ''' <returns>
-    ''' <see langword="True"/> if the text is not empty and could not be parsed; otherwise, <see langword="False"/>.
+    ''' <see langword="True" /> if the text is not empty and could not be parsed; otherwise, <see langword="False" />.
     ''' </returns>
+    '''
+    ''' <remarks>
+    ''' Empty or whitespace-only input is treated as missing rather than malformed.
+    ''' </remarks>
     Friend Shared Function IsInvalidInput(text As String, isParsed As Boolean) As Boolean
         Return Not isParsed AndAlso Not String.IsNullOrWhiteSpace(text)
     End Function
 
     ''' <summary>
     ''' Formats the price of the specified text box with thousands separators and decimals (e.g. "1,344.00").
-    ''' <para></para>
+    ''' <para />
     ''' Empty or invalid text is left unchanged, so the user can see and fix it.
     ''' </summary>
+    '''
     ''' <param name="textBox">
     ''' The text box that contains the price.
     ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Thrown when <paramref name="textBox"/> is <see langword="Nothing"/>.
+    ''' </exception>
     Friend Sub FormatPriceText(textBox As TextBox)
 
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(textBox)
+#Else
         If textBox Is Nothing Then
             Throw New ArgumentNullException(NameOf(textBox))
         End If
+#End If
 
         Dim price As Double
         If ProfitLossCalculator.TryParsePrice(textBox.Text, Me.displayFormatField, price) Then
@@ -563,6 +845,21 @@ Public Class Form1
         End If
     End Sub
 
+    ''' <summary>
+    ''' Reads the live leverage multiplier without forcing edit validation, updates its error indicator and recalculates the result.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The leverage numeric input control.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The text change or value change event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' The live edit text is read rather than the Value property to avoid formatting the input and moving the caret during typing.
+    ''' </remarks>
     Private Sub NumericUpDownLeverage_TextChanged(sender As Object, e As EventArgs) Handles NumericUpDownLeverage.TextChanged, NumericUpDownLeverage.ValueChanged
         ' Value is not read here: reading it while typing reformats the text and moves the caret to the beginning.
         Dim value As Decimal
@@ -572,6 +869,17 @@ Public Class Form1
         Me.CalculatePL()
     End Sub
 
+    ''' <summary>
+    ''' Restores the minimum leverage when the control loses focus with an empty or whitespace-only edit.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The leverage numeric input control that lost focus.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The focus loss event data.
+    ''' </param>
     Private Sub NumericUpDownLeverage_LostFocus(sender As Object, e As EventArgs) Handles NumericUpDownLeverage.LostFocus
         Dim num As NumericUpDown = DirectCast(sender, NumericUpDown)
         If String.IsNullOrWhiteSpace(num.Text) Then
@@ -579,6 +887,17 @@ Public Class Form1
         End If
     End Sub
 
+    ''' <summary>
+    ''' Regenerates the target price from the edited percentage and recalculates the result when the percentage input is enabled.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The target percentage numeric input control.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The text change or value change event data.
+    ''' </param>
     Private Sub NumericUpDownTargetPrice_TextChanged(sender As Object, e As EventArgs) Handles NumericUpDownTargetPrice.TextChanged, NumericUpDownTargetPrice.ValueChanged
         If Me.NumericUpDownTargetPrice.Enabled Then
             Me.UpdateTargetPriceFromPercent()
@@ -600,6 +919,17 @@ Public Class Form1
         End If
     End Sub
 
+    ''' <summary>
+    ''' Enables the target price input, disables the percentage input, updates the segmented buttons and recalculates the result.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The target price mode radio button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The checked-state change event data.
+    ''' </param>
     Private Sub RadioButtonTargetPriceFixed_CheckedChanged(sender As Object, e As EventArgs) Handles RadioButtonTargetPriceFixed.CheckedChanged
         Me.TextBoxTargetPrice.Enabled = True
         Me.NumericUpDownTargetPrice.Enabled = False
@@ -607,6 +937,17 @@ Public Class Form1
         Me.CalculatePL()
     End Sub
 
+    ''' <summary>
+    ''' Disables the target price input, enables the percentage input, updates the segmented buttons and recalculates the result.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The target percentage mode radio button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The checked-state change event data.
+    ''' </param>
     Private Sub RadioButtonTargetPricePercent_CheckedChanged(sender As Object, e As EventArgs) Handles RadioButtonTargetPricePercent.CheckedChanged
         Me.TextBoxTargetPrice.Enabled = False
         Me.NumericUpDownTargetPrice.Enabled = True
@@ -614,6 +955,17 @@ Public Class Form1
         Me.CalculatePL()
     End Sub
 
+    ''' <summary>
+    ''' Resets the invested amount and leverage, clears both price inputs and disables screenshot capture.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The reset button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The click event data.
+    ''' </param>
     Private Sub ButtonClear_Click(sender As Object, e As EventArgs) Handles ButtonClear.Click
         Me.NumericUpDownInvestedMoney.Value = 0
         Me.TextBoxCurrentPrice.Clear()
@@ -622,11 +974,29 @@ Public Class Form1
         Me.ButtonMakeScreenshot.Enabled = False
     End Sub
 
+    ''' <summary>
+    ''' Synchronizes the window's topmost state and the check box border with the selected preference.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The always-on-top check box.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The checked-state change event data.
+    ''' </param>
     Private Sub CheckBoxAlwaysOnTop_CheckedChanged(sender As Object, e As EventArgs) Handles CheckBoxAlwaysOnTop.CheckedChanged
         Me.TopMost = DirectCast(sender, CheckBox).Checked
         Me.UpdateAlwaysOnTopCheckBoxColors()
     End Sub
 
+    ''' <summary>
+    ''' Updates the percentage input from the current entry and target prices. A NaN change is replaced with zero; exceptions raised while assigning other values are ignored.
+    ''' </summary>
+    '''
+    ''' <remarks>
+    ''' If assigning the calculated percentage fails, the exception is caught and no alternative value is assigned.
+    ''' </remarks>
     Private Sub UpdateNumericUpDownTargetPrice()
         Dim change As Double = ProfitLossCalculator.CalculatePriceChangePercent(Me.currentPrice, Me.targetPrice)
         If Double.IsNaN(change) Then
@@ -640,10 +1010,11 @@ Public Class Form1
     End Sub
 
     ''' <summary>
-    ''' Gets the message that describes the first input field with an invalid value, if any.
+    ''' Gets the diagnostic for the first input frame reporting an error, considering only the selected target mode.
     ''' </summary>
+    '''
     ''' <returns>
-    ''' The error message, or <see langword="Nothing"/> if all the input fields are valid.
+    ''' The error message, or <see langword="Nothing" /> if all the input fields are valid.
     ''' </returns>
     Friend Function GetInputErrorMessage() As String
 
@@ -666,6 +1037,9 @@ Public Class Form1
         Return Nothing
     End Function
 
+    ''' <summary>
+    ''' Validates the current input state, calculates and displays the available profit or loss result, applies its semantic color and updates screenshot availability.
+    ''' </summary>
     Private Sub CalculatePL()
 
         Dim errorMessage As String = Me.GetInputErrorMessage()
@@ -701,6 +1075,21 @@ Public Class Form1
 
     End Sub
 
+    ''' <summary>
+    ''' Captures the visible window before opening the save dialog and saves the captured image as a JPEG when the user confirms a destination.
+    ''' </summary>
+    '''
+    ''' <param name="sender">
+    ''' The screenshot capture button.
+    ''' </param>
+    '''
+    ''' <param name="e">
+    ''' The click event data.
+    ''' </param>
+    '''
+    ''' <remarks>
+    ''' The capture contains the actual visible window, including its non-client area. Canceling the save dialog does not write a file.
+    ''' </remarks>
     Private Sub ButtonMakeScreenshot_Click(sender As Object, e As EventArgs) Handles ButtonMakeScreenshot.Click
 
         ' The window is captured from the screen (with its real, themed title bar) before showing the dialog,

@@ -31,14 +31,14 @@ Partial Class AdvancedCalculationsForm
         Me.capitalBox = New System.Windows.Forms.TextBox()
         Me.leverageBox = New System.Windows.Forms.TextBox()
         Me.entryBox = New System.Windows.Forms.TextBox()
-        Me.sideBox = New System.Windows.Forms.ComboBox()
+        Me.sideBox = New Global.ThemedComboBox()
         Me.capitalLabel = New System.Windows.Forms.Label()
         Me.leverageLabel = New System.Windows.Forms.Label()
         Me.entryLabel = New System.Windows.Forms.Label()
         Me.sideLabel = New System.Windows.Forms.Label()
         Me.pageHost = New System.Windows.Forms.Panel()
         Me.targetLayout = New System.Windows.Forms.TableLayoutPanel()
-        Me.modeBox = New System.Windows.Forms.ComboBox()
+        Me.modeBox = New Global.ThemedComboBox()
         Me.targetModeLabel = New System.Windows.Forms.Label()
         Me.targetBox = New System.Windows.Forms.TextBox()
         Me.targetValueLabel = New System.Windows.Forms.Label()
@@ -683,6 +683,7 @@ Partial Class AdvancedCalculationsForm
         Me.scenarioGrid.RowHeadersVisible = False
         Me.scenarioGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill
         Me.scenarioGrid.EnableHeadersVisualStyles = False
+        Me.scenarioGrid.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single
         Me.scenarioGrid.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.scenarioGrid.Location = New System.Drawing.Point(3, 113)
         Me.scenarioGrid.Size = New System.Drawing.Size(686, 291)
@@ -926,6 +927,7 @@ Partial Class AdvancedCalculationsForm
         Me.purchaseGrid.RowHeadersVisible = False
         Me.purchaseGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill
         Me.purchaseGrid.EnableHeadersVisualStyles = False
+        Me.purchaseGrid.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single
         Me.purchaseGrid.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
         Me.purchaseGrid.Location = New System.Drawing.Point(3, 287)
         Me.purchaseGrid.Size = New System.Drawing.Size(686, 117)
@@ -1071,14 +1073,14 @@ Partial Class AdvancedCalculationsForm
     Friend WithEvents capitalBox As System.Windows.Forms.TextBox
     Friend WithEvents leverageBox As System.Windows.Forms.TextBox
     Friend WithEvents entryBox As System.Windows.Forms.TextBox
-    Friend WithEvents sideBox As System.Windows.Forms.ComboBox
+    Friend WithEvents sideBox As Global.ThemedComboBox
     Friend WithEvents capitalLabel As System.Windows.Forms.Label
     Friend WithEvents leverageLabel As System.Windows.Forms.Label
     Friend WithEvents entryLabel As System.Windows.Forms.Label
     Friend WithEvents sideLabel As System.Windows.Forms.Label
     Friend WithEvents pageHost As System.Windows.Forms.Panel
     Friend WithEvents targetLayout As System.Windows.Forms.TableLayoutPanel
-    Friend WithEvents modeBox As System.Windows.Forms.ComboBox
+    Friend WithEvents modeBox As Global.ThemedComboBox
     Friend WithEvents targetModeLabel As System.Windows.Forms.Label
     Friend WithEvents targetBox As System.Windows.Forms.TextBox
     Friend WithEvents targetValueLabel As System.Windows.Forms.Label

@@ -168,9 +168,13 @@ Namespace Core
         ''' </exception>
         Public Function ToDisplayText(format As DisplayFormat) As String
 
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(format)
+#Else
             If format Is Nothing Then
                 Throw New ArgumentNullException(NameOf(format))
             End If
+#End If
 
             Select Case Me.Kind
 
