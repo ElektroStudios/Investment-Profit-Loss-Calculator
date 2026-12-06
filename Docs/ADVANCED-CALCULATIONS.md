@@ -13,7 +13,7 @@ Enter capital, leverage (including fractional values of at least 1), a positive 
 | Desired P/L | Signed monetary gain or loss |
 | Desired ROI (%) | Signed percentage return on the initial capital |
 
-Changing modes clears the target field to avoid interpreting a monetary value as a percentage or an asset price. The result includes the derived target price, P/L, price change, ROI, initial position value, quantity and theoretical margin exhaustion price.
+Changing modes preserves the target field exactly as entered and recalculates the result using the newly selected mode. For example, a target value of `11` remains `11` when switching between target price, price change, desired P/L and desired ROI. No automatic conversion, rounding or clearing is performed. The result includes the derived target price, P/L, price change, ROI, initial position value, quantity and theoretical margin exhaustion price.
 
 For positive capital `C`, leverage `L`, entry price `E`, target price `T`, and direction `D` (+1 for long, -1 for short):
 
@@ -38,11 +38,11 @@ Example: with entry 100, leverage 5×, long direction, take profit 115 and stop 
 
 ## Scenarios
 
-Enter a price-change step greater than zero and at most 20%. Eleven scenarios (five below entry, entry itself, five above entry) are generated automatically. Each shows the price change, target, monetary P/L and ROI. Double-click a row to transfer its price change into Target P/L. Copy summary copies CSV text, and Export CSV writes the same table with invariant decimal formatting, currency code, direction and position parameters. The export is a snapshot, not market data.
+Enter a price-change step greater than zero and at most 20%. Eleven scenarios (five below entry, entry itself, five above entry) are generated automatically. Each shows the price change, target, monetary P/L and ROI. Double-click a row to open Target P/L, select Price change (%) mode and transfer that row’s price change without display rounding. The other position inputs are preserved. Copy summary copies CSV text, and Export CSV writes the same table with invariant decimal formatting, currency code, direction and position parameters. The export is a snapshot, not market data.
 
 ## Average entry
 
-Add unleveraged purchases of the same asset in the same currency using the amount spent and purchase price. Each row represents actual asset quantity `amount / price`. Remove any selected purchase as needed. The average is `total amount spent / total asset quantity`, not the arithmetic mean of the purchase prices.
+Add unleveraged purchases of the same asset in the same currency using the amount spent and purchase price. Only purchases committed with Add purchase contribute to the average; pending input is not included. Each row represents actual asset quantity `amount / price`. Remove any selected purchase as needed. The average is `total amount spent / total asset quantity`, not the arithmetic mean of the purchase prices.
 
 For purchases of 1,000 at 50,000, 500 at 40,000 and 500 at 25,000, the combined quantity is 0.0525, total spend is 2,000, and average entry is approximately 38,095.24. **Use average entry in Target P/L** transfers only the total amount spent and weighted average entry price, then opens Target P/L and refreshes the calculation. The target value (including empty or invalid text), target mode, leverage and direction are preserved exactly. A result is available when the remaining inputs are valid.
 

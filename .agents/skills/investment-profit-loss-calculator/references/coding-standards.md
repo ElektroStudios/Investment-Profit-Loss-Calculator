@@ -82,6 +82,8 @@ Option Infer Off
 
 ### Placement and layout
 
+- Insert one blank source line before each member documentation block when it follows another declaration or member. Do not stack consecutive field declarations and summaries without separation. Use multiline XML tags and readable English descriptions for nonempty sections.
+- When asked to complete documentation for a file, cover every member in that file, not just public or newly added ones; document actual parameters, return values, property values, generic parameters and verified exceptions where applicable. Correct stale summaries that contradict current behavior. A documentation-only edit must leave all executable code and ordinary comments unchanged; compare the source with XML documentation and blank lines excluded.
 - Exactly one `<summary>` per member. Never separate a doc block from its declaration (including its associated attributes).
 - An empty section stays on one line: `''' <exception cref="X"></exception>`. Never write a multi-line empty section. Prefer a meaningful verified description to an empty placeholder; do not invent an exception just to add a section.
 - `<exception>` tags are grouped with no blank `'''` lines between them, with one `'''` separator before the group and none left dangling before the declaration.
