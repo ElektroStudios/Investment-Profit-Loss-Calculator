@@ -1,6 +1,17 @@
 ﻿# Investment Profit & Loss Calculator Version History 📋
 
-## v2.0 *(current)* 🆕
+## v2.1 *(current)* 🆕
+#### 🌟 Improvements:
+ - Added an optional [Advanced calculations](ADVANCED-CALCULATIONS.md) window, prefilled from the main calculator and using the selected currency and decimal separator.
+ - Added long and short position estimates, fractional leverage, independent price change and ROI, position value and asset quantity.
+ - Added inverse target calculations from desired profit/loss or ROI, and the theoretical price at which initial capital is exhausted (not a liquidation price).
+ - Added take-profit / stop-loss analysis, risk/reward, break-even win rate and capital sizing from a loss budget.
+ - Added a configurable scenario table, double-click transfer to the target calculator, CSV export and clipboard summaries.
+ - Added a weighted average entry price calculator with transfer to the target calculator.
+#### ⚙️ Internal:
+ - Added a separate, validated linear position calculation model and MSTest coverage for numerical and domain boundaries. No broker integrations or additional dependencies.
+
+## v2.0 🔄
 #### 🎨 New Design:
  - Completely redesigned user interface with a modern, flat look: bordered input fields, a segmented "Price | Percent" selector, a result card and flat buttons.
  - The application now follows the Windows light/dark mode, including a dark title bar in dark mode.

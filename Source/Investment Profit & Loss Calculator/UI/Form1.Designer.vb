@@ -101,7 +101,7 @@ Partial Class Form1
         Me.NumericUpDownInvestedMoney.Size = New System.Drawing.Size(186, 31)
         Me.NumericUpDownInvestedMoney.TabIndex = 0
         Me.NumericUpDownInvestedMoney.ThousandsSeparator = True
-        Me.NumericUpDownInvestedMoney.Value = New Decimal(New Integer() {4, 0, 0, 0})
+        Me.NumericUpDownInvestedMoney.Value = 0D
         '
         'LabelLeverage
         '
@@ -271,7 +271,7 @@ Partial Class Form1
         Me.NumericUpDownTargetPrice.Name = "NumericUpDownTargetPrice"
         Me.NumericUpDownTargetPrice.Size = New System.Drawing.Size(110, 31)
         Me.NumericUpDownTargetPrice.TabIndex = 0
-        Me.NumericUpDownTargetPrice.Value = New Decimal(New Integer() {4, 0, 0, 0})
+        Me.NumericUpDownTargetPrice.Value = 0D
         '
         'PanelResult
         '

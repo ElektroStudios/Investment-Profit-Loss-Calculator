@@ -21,7 +21,7 @@ winforms
   
   <h1>Investment Profit & Loss Calculator</h1>
 
-### A simple and basic Profit & Loss (P&L) calculator for your asset investments.
+### A Profit & Loss (P&L) calculator for your asset investments.
 
 </div>
 
@@ -72,6 +72,8 @@ When trading or investing in volatile assets like cryptocurrencies or stocks, ma
 ------------------
 
 ## 🖼️ Screenshots
+
+![](Images/screenshot_2.1.png)
 
 ![](Images/BTC1.png)  ![](Images/BTC2.png)
 

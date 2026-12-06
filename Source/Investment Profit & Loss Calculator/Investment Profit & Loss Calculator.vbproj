@@ -71,6 +71,7 @@
     <Compile Include="Core\NumberTextParser.vb" />
     <Compile Include="Core\ProfitLossCalculator.vb" />
     <Compile Include="Core\ProfitLossResult.vb" />
+    <Compile Include="Core\PositionCalculator.vb" />
     <Compile Include="Extensions\FormExtensions.vb" />
     <Compile Include="UI\Theming\ThemePalette.vb" />
     <Compile Include="UI\Theming\WindowsTheme.vb" />
@@ -80,6 +81,17 @@
     <Compile Include="User Controls\ThemedNumericUpDown.vb" />
     <Compile Include="User Controls\CustomTextBox.vb">
       <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\AdvancedCalculationsForm.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\AdvancedCalculationsForm.Designer.vb">
+      <DependentUpon>AdvancedCalculationsForm.vb</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\Form1.Advanced.vb">
+      <DependentUpon>Form1.vb</DependentUpon>
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="UI\Form1.vb">
       <SubType>Form</SubType>
@@ -106,6 +118,9 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="UI\AdvancedCalculationsForm.resx">
+      <DependentUpon>AdvancedCalculationsForm.vb</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Form1.resx">
       <DependentUpon>Form1.vb</DependentUpon>
     </EmbeddedResource>
