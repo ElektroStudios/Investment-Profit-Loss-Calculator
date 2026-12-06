@@ -73,9 +73,14 @@ When trading or investing in volatile assets like cryptocurrencies or stocks, ma
 
 ## 🖼️ Screenshots
 
-![](Images/screenshot_2.1.png)
+<p align="center">
+  <img src="Images/screenshot_2.1.png">
+</p>
 
-![](Images/BTC1.png)  ![](Images/BTC2.png)
+<p align="center">
+  <img src="Images/BTC1.png" width="48%">
+  <img src="Images/BTC2.png" width="48%">
+</p>
 
 ## 📝 Requirements
 
