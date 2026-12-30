@@ -22,8 +22,21 @@ permissions:
   contents: read
 
 jobs:
+  # Fail fast before starting the application build.
+  preflight:
+    permissions:
+      contents: read
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/release-preflight.yml@main
+    with:
+      installer-archive: '# Inno Setup Source-Code.zip'
+      changelog-path: 'Docs/CHANGELOG.md'
+      executable: 'Investment Profit & Loss Calculator.exe'
+      replace-app-payload: true
+      mode: ${{ inputs.mode }}
+
   # Follow the existing AppVeyor restore, build and test procedure.
   build:
+    needs: preflight
     runs-on: windows-2025-vs2026
     steps:
       - name: Checkout repository
@@ -92,6 +105,9 @@ jobs:
           Get-ChildItem -LiteralPath $source -Force |
               Copy-Item -Destination $target -Recurse -Force
 
+      - name: Collect resolved dependency metadata
+        uses: ElektroStudios/Reusable-Workflows/.github/actions/collect-release-dependencies@main
+
       - name: Upload application binaries
         uses: actions/upload-artifact@v4
         with:
@@ -104,11 +120,16 @@ jobs:
 
   # Package the tested application and optionally create a draft release.
   release:
-    needs: build
+    needs: [preflight, build]
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
     with:
+      expected-version: ${{ needs.preflight.outputs.version }}
+      # Private repositories require GitHub Enterprise Cloud for attestations.
+      attest-artifacts: ${{ github.event.repository.private == false }}
       # Exact name and capitalization of the original Inno Setup source archive.
       installer-archive: '# Inno Setup Source-Code.zip'
 
