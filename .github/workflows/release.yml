@@ -131,8 +131,8 @@ jobs:
 
       # Preserve the existing release asset prefix (without the ampersand).
       asset-prefix: 'Investment Profit Loss Calculator'
-      installer-name-format: '{prefix} v{version} SETUP.exe'
-      archive-name-format: '{prefix} v{version} PORTABLE.zip'
+      installer-name-format: '{prefix} {version} SETUP.exe'
+      archive-name-format: '{prefix} {version} PORTABLE.zip'
 
       # Name of the intermediate artifact containing the staged distribution files.
       artifact-name: application
